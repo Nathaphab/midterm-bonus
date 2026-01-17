@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Student Management System</h1>
+            <p>Client-Server Architecture Demo</p>
+        </header>
+        
+        <div class="toolbar">
+            <button class="primary" type="button" onclick="showStudentForm()">+ Add Student</button>
+            
+            <div class="filters">
+    <select id="major-filter" onchange="applyFilters()">  <option value="">All Majors</option>
+        <option value="CS">CS</option>
+        <option value="SE">SE</option>
+        <option value="IT">IT</option>
+        <option value="CE">CE</option>
+        <option value="DS">DS</option>
+    </select>
+    
+    <select id="status-filter" onchange="applyFilters()"> <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="graduated">Graduated</option>
+        <option value="suspended">Suspended</option>
+        <option value="withdrawn">Withdrawn</option>
+    </select>
+</div>
+        </div>
+        
+        <div class="statistics">
+            <div class="stat-card">
+                <h3 id="stat-active">0</h3>
+                <p>Active</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-graduated">0</h3>
+                <p>Graduated</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-suspended">0</h3>
+                <p>Suspended</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-total">0</h3>
+                <p>Total</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-avg-gpa">0.00</h3>
+                <p>Avg GPA</p>
+            </div>
+        </div>
+        
+        <div id="loading" class="loading" style="display: none;">
+            <p>Loading...</p>
+        </div>
+        
+        <div id="student-list" class="student-list">
+            <!-- Students will be rendered here -->
+        </div>
+        
+        <!-- Student Form Modal -->
+<div id="student-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="hideAllModals()">&times;</span>
+        <h2 id="student-form-title">Add Student</h2>
+        
+        <form id="student-form" onsubmit="saveStudentDirectly(event)">
+    <input type="hidden" id="student-id">
+    
+    <div class="form-group">
+        <label>Student Code (ห้ามซ้ำ)*</label>
+        <input type="text" id="student-code" required pattern="[0-9]{10}" placeholder="10 digits">
+    </div>
+    
+    <div class="form-group">
+        <label>First Name *</label>
+        <input type="text" id="first-name" required>
+    </div>
+    <div class="form-group">
+        <label>Last Name *</label>
+        <input type="text" id="last-name" required>
+    </div>
+    
+    <div class="form-group">
+        <label>Email (ห้ามซ้ำ)*</label>
+        <input type="email" id="email" required>
+    </div>
+    <div class="form-group">
+        <label>Major *</label>
+        <select id="major" required>
+            <option value="">Select Major</option>
+            <option value="CS">CS</option>
+            <option value="SE">SE</option>
+            <option value="IT">IT</option>
+            <option value="CE">CE</option>
+            <option value="DS">DS</option>
+        </select>
+    </div>
+
+    <div style="display:flex; gap:10px;">
+        <div class="form-group" style="flex:1;">
+            <label>GPA (Optional)</label>
+            <input type="number" id="add-gpa" step="0.01" min="0" max="4.00" placeholder="0.00">
+        </div>
+        <div class="form-group" style="flex:1;">
+            <label>Status</label>
+            <select id="add-status">
+                <option value="active" selected>Active</option>
+                <option value="graduated">Graduated</option>
+                <option value="suspended">Suspended</option>
+                <option value="withdrawn">Withdrawn</option>
+            </select>
+        </div>
+    </div>
+    <div class="form-actions">
+    <button type="submit" class="primary">Save</button>
+    
+    <button type="button" class="primary" onclick="hideAllModals()" style="background-color: #ff5252; border-color: #ff5252;">Cancel</button>
+</div>
+</form>
+    </div>
+</div>
+        
+        <!-- GPA Update Modal -->
+        <div id="gpa-modal" class="modal" style="display: none;">
+    <div class="modal-content">
+        <span class="close" onclick="hideAllModals()">&times;</span>
+        <h2>Update GPA</h2>
+        
+        <form id="gpa-form">
+            <input type="hidden" id="gpa-student-id">
+            
+            <div class="form-group">
+                <label for="gpa">GPA (0.0 - 4.0) *</label>
+                <input type="number" id="gpa" min="0" max="4" step="0.01" required>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="primary">Update</button>
+                <button type="button" class="primary" onclick="hideAllModals()" style="background-color: #ff5252; border-color: #ff5252;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+        
+        <!-- Status Change Modal -->
+        <div id="status-modal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close" onclick="hideAllModals()">&times;</span>
+                <h2>Change Status</h2>
+                
+                <form id="status-form">
+                    <input type="hidden" id="status-student-id">
+                    
+                    <div class="form-group">
+                        <label for="status">Status *</label>
+                        <select id="status" required>
+                            <option value="active">Active</option>
+                            <option value="graduated">Graduated</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="withdrawn">Withdrawn</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button class="primary" onclick="showStudentForm()">+ Add Student</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Load JS files -->
+<script>
+    const API_URL = 'http://localhost:3000/api';
+    let allStudents = []; // 📦 สร้างตัวแปรมาเก็บข้อมูลทั้งหมดไว้ที่นี่ (สำคัญ!)
+
+    // 1. โหลดข้อมูลเมื่อเปิดหน้าเว็บ
+    window.onload = async function() {
+        await loadData();
+    };
+
+    // 2. ฟังก์ชันโหลดข้อมูล (ปรับปรุงใหม่)
+    async function loadData() {
+        try {
+            const res = await fetch(`${API_URL}/students`);
+            allStudents = await res.json(); // เก็บลงตัวแปรกลางก่อน
+            
+            // คำนวณสถิติ (จากข้อมูลทั้งหมด)
+            const active = allStudents.filter(s => s.status === 'active').length;
+            const graduated = allStudents.filter(s => s.status === 'graduated').length;
+            const suspended = allStudents.filter(s => s.status === 'suspended').length;
+            const totalGPA = allStudents.reduce((sum, s) => sum + (s.gpa || 0), 0);
+            const avgGPA = allStudents.length ? (totalGPA / allStudents.length).toFixed(2) : "0.00";
+
+            document.getElementById('stat-total').innerText = allStudents.length;
+            document.getElementById('stat-active').innerText = active;
+            document.getElementById('stat-graduated').innerText = graduated;
+            document.getElementById('stat-suspended').innerText = suspended;
+            document.getElementById('stat-avg-gpa').innerText = avgGPA;
+
+            // แทนที่จะวาดเลย ให้ไปเรียกฟังก์ชันกรองก่อน
+            applyFilters(); 
+        } catch (err) { console.error(err); }
+    }
+
+    // ⭐ 3. ฟังก์ชันกรองข้อมูล (พระเอกของเรา!)
+    function applyFilters() {
+        const majorFilter = document.getElementById('major-filter').value;
+        const statusFilter = document.getElementById('status-filter').value;
+
+        // คัดกรองจาก allStudents
+        const filteredList = allStudents.filter(s => {
+            // เช็คว่าสาขาตรงไหม (ถ้าเลือก All ก็ถือว่าผ่านหมด)
+            const matchMajor = (majorFilter === '') || (s.major === majorFilter);
+            // เช็คว่าสถานะตรงไหม
+            const matchStatus = (statusFilter === '') || (s.status === statusFilter);
+            
+            return matchMajor && matchStatus; // ต้องตรงทั้งคู่ถึงจะผ่าน
+        });
+
+        renderList(filteredList); // ส่งเฉพาะคนที่ผ่านเกณฑ์ไปวาด
+    }
+
+    // 4. ฟังก์ชันวาดการ์ด (เหมือนเดิม)
+    function renderList(students) {
+        const container = document.getElementById('student-list');
+        if (students.length === 0) {
+            container.innerHTML = '<p style="text-align:center; color:#888; margin-top:20px;">ไม่พบข้อมูลตามเงื่อนไขที่เลือก</p>';
+            return;
+        }
+
+        container.innerHTML = students.map(s => `
+            <div class="student-card" style="background:white; padding:15px; margin-bottom:10px; border-radius:8px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding-bottom:5px;">
+                    <h3 style="margin:0;">${s.first_name} ${s.last_name}</h3>
+                    <span style="background:#e3f2fd; color:#1976d2; padding:2px 8px; border-radius:10px; font-size:0.8em;">${s.student_code}</span>
+                </div>
+                <div style="margin-top:10px; color:#555;">
+                    <p style="margin:5px 0;">📧 ${s.email}</p>
+                    <p style="margin:5px 0;">🎓 สาขา: <strong>${s.major}</strong></p>
+                    <p style="margin:5px 0;">
+                        ⭐ GPA: <strong>${(s.gpa || 0).toFixed(2)}</strong> 
+                        | สถานะ: <span style="color:${getStatusColor(s.status)}">${s.status}</span>
+                    </p>
+                </div>
+                <div style="margin-top:15px; display:flex; gap:10px;">
+                     <button onclick="openUpdateModal(${s.id}, 'gpa')" style="background:#fff9c4; border:1px solid #fbc02d; color:#f57f17; padding:5px 10px; border-radius:4px; cursor:pointer;">✏️ แก้เกรด</button>
+                     <button onclick="openUpdateModal(${s.id}, 'status')" style="background:#e1f5fe; border:1px solid #039be5; color:#0277bd; padding:5px 10px; border-radius:4px; cursor:pointer;">🔄 เปลี่ยนสถานะ</button>
+                     <button onclick="deleteStudent(${s.id})" style="background:#ffcdd2; border:1px solid #ef5350; color:#c62828; padding:5px 10px; border-radius:4px; cursor:pointer; margin-left:auto;">ลบ</button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    // ... (ฟังก์ชันอื่นๆ: saveStudentDirectly, updateStudent, deleteStudent, getStatusColor, Modal ใช้ของเดิมได้เลยครับ ผมละไว้เพื่อความกระชับ แต่ถ้าจะก๊อปแปะ ต้องเอาของเดิมมาต่อนะครับ หรือถ้าจะให้ผมรวมให้หมดบอกได้ครับ) ...
+    
+    // 👇 ส่วนฟังก์ชันอื่นๆ (ก๊อปไปต่อท้ายข้างบนได้เลยครับ)
+    function getStatusColor(status) {
+        if(status === 'active') return 'green';
+        if(status === 'graduated') return 'blue';
+        if(status === 'suspended') return 'orange';
+        return 'gray';
+    }
+    
+    async function saveStudentDirectly(event) {
+        event.preventDefault();
+        const data = {
+            student_code: document.getElementById('student-code').value,
+            first_name: document.getElementById('first-name').value,
+            last_name: document.getElementById('last-name').value,
+            email: document.getElementById('email').value,
+            major: document.getElementById('major').value,
+            gpa: document.getElementById('add-gpa').value || 0,
+            status: document.getElementById('add-status').value || 'active'
+        };
+        try {
+            await fetch(`${API_URL}/students`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            alert("✅ บันทึกเรียบร้อย!");
+            hideAllModals();
+            document.getElementById('student-form').reset();
+            loadData();
+        } catch (e) { alert("❌ บันทึกไม่ผ่าน"); }
+    }
+
+    function openUpdateModal(id, type) {
+        hideAllModals();
+        if (type === 'gpa') {
+            document.getElementById('gpa-student-id').value = id;
+            document.getElementById('gpa-modal').style.display = 'block';
+            document.getElementById('gpa-form').onsubmit = (e) => updateStudent(e, id, { gpa: document.getElementById('gpa').value });
+        } else {
+            document.getElementById('status-student-id').value = id;
+            document.getElementById('status-modal').style.display = 'block';
+            document.getElementById('status-form').onsubmit = (e) => {
+                 e.preventDefault();
+                 updateStudent(e, id, { status: document.getElementById('status').value });
+            };
+        }
+    }
+
+    async function updateStudent(e, id, data) {
+        e.preventDefault();
+        await fetch(`${API_URL}/students/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        alert("✅ อัปเดตสำเร็จ!");
+        hideAllModals();
+        loadData();
+    }
+
+    async function deleteStudent(id) {
+        if(!confirm("ยืนยันจะลบ?")) return;
+        await fetch(`${API_URL}/students/${id}`, { method: 'DELETE' });
+        loadData();
+    }
+    
+    function showStudentForm() { document.getElementById('student-modal').style.display = 'block'; }
+    function hideAllModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+</script>
+</body>
+</html>
